@@ -1,2 +1,0 @@
-# Dormitory-Project
-Dormitory Project
