@@ -90,10 +90,10 @@ void UniversitySystem::buildSections(int mc) const {
     Section secs[5];
     for (int i = 0; i < grp; ++i)
         secs[i] = Section(to_string(mc) + "-" + char('A' + i));
-    for (int i = 0; i < n; ++i) secs[i % grp] += arr[i];
+    for (int i = 0; i < n; ++i) secs[i % grp] + arr[i];
     for (int i = 0; i < grp; ++i) {
-        cout << "\nSection " << secs[i].getId() << '\n';
-        for (int j = 0; j < secs[i].getCount(); ++j)
+        cout << "\nSection " << secs[i].getSectionId() << '\n';
+        for (int j = 0; j < secs[i].getStudentCount(); ++j)
             cout << secs[i].getStudent(j) << '\n';
     }
 }

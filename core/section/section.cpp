@@ -38,3 +38,7 @@ Section& Section::operator+(const Student& student) {
     // برگرداندن خود گروه
     return *this;
 }
+
+const Student& Section::getStudent(int index) const {
+    return students[index];
+}

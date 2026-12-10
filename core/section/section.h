@@ -2,7 +2,7 @@
 #define SECTION_H
 
 #include <string>
-#include "../student/Student.h"
+#include "Student.h"
 
 class Section {
 private:
@@ -27,6 +27,7 @@ public:
     // Getter
     std::string getSectionId() const;
     int getStudentCount() const;
+    const Student& getStudent(int index) const;
 
     // اضافه کردن دانشجو با عملگر +
     Section& operator+(const Student& student);
