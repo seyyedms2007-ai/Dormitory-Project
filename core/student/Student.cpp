@@ -1,200 +1,84 @@
 #include "Student.h"
-using namespace std;
-
-// مقداردهی اولیه شمارنده شماره دانشجویی هر رشته
-int Student::sequenceNumbers[3] = {0, 0, 0};
-
-
-// سازنده پیش فرض
-Student::Student() {
-    nationalId = "";
-    fullName = "";
-    phone = "";
-    studentId = "";
-
-    gender = Gender::M;
-    rank = 0;
-    majorCode = 0;
-    status = Status::Registered;
+#include "../Document/Document.h"
+#include "../UniversityError/UniversityError.h"
+int Student::sequenceNumbers[3]={0,0,0};
+Student::Student() : gender(Gender::M),rank(0),majorCode(0),status(Status::Registered),wantsDorm(false) {
+    docs[0]=nullptr;
+    docs[1]=nullptr;
 }
-
-// سازنده با دریافت اطلاعات دانشجو
-Student::Student(const string& nationalId,
-                 const string& fullName,
-                 Gender gender,
-                 const string& phone,
-                 int rank,
-                 int majorCode) {
-
-    this->nationalId = nationalId;
-    this->fullName = fullName;
-    this->gender = gender;
-    this->phone = phone;
-    this->rank = rank;
-    this->majorCode = majorCode;
-
-    studentId = "";
-    status = Status::Registered;
+Student::Student(const std::string& id,const std::string& name,Gender g,const std::string& ph,int r,int mc,bool dorm)
+    : Person(id,name,ph),gender(g),rank(r),majorCode(mc),status(Status::Registered),wantsDorm(dorm) {
+    docs[0]=nullptr;
+    docs[1]=nullptr;
 }
-
-//  Getter
-
-string Student::getNationalId() const {
-    return nationalId;
+void Student::copyDocuments(const Student& other) {
+    for(int i=0;i<2;++i) docs[i]=other.docs[i]?other.docs[i]->clone():nullptr;
 }
-
-string Student::getFullName() const {
-    return fullName;
+Student::Student(const Student& other)
+    : Person(other.nationalId,other.fullName,other.phone),studentId(other.studentId),gender(other.gender),rank(other.rank),majorCode(other.majorCode),status(other.status),wantsDorm(other.wantsDorm) {
+    copyDocuments(other);
 }
-
-string Student::getPhone() const {
-    return phone;
-}
-
-string Student::getStudentId() const {
-    return studentId;
-}
-
-Gender Student::getGender() const {
-    return gender;
-}
-
-int Student::getRank() const {
-    return rank;
-}
-
-int Student::getMajorCode() const {
-    return majorCode;
-}
-
-Status Student::getStatus() const {
-    return status;
-}
-
-
-// Setter
-
-void Student::setNationalId(const string& nationalId) {
-    this->nationalId = nationalId;
-}
-
-void Student::setFullName(const string& fullName) {
-    this->fullName = fullName;
-}
-
-void Student::setPhone(const string& phone) {
-    this->phone = phone;
-}
-
-void Student::setGender(Gender gender) {
-    this->gender = gender;
-}
-
-void Student::setRank(int rank) {
-    this->rank = rank;
-}
-
-void Student::setMajorCode(int majorCode) {
-    this->majorCode = majorCode;
-}
-
-// تغییر وضعیت دانشجو
-void Student::setStatus(Status status) {
-
-    // دانشجوی رد شده دیگر قابل تغییر نیست
-    if (this->status == Status::Rejected) {
-        return;
+Student& Student::operator=(const Student& other) {
+    if(this!=&other) {
+        Person::operator=(other);
+        studentId=other.studentId;
+        gender=other.gender;
+        rank=other.rank;
+        majorCode=other.majorCode;
+        status=other.status;
+        wantsDorm=other.wantsDorm;
+        for(int i=0;i<2;++i) { delete docs[i]; docs[i]=nullptr; }
+        copyDocuments(other);
     }
-
-    // تغییر وضعیت به رد شده
-    if (status == Status::Rejected) {
-        this->status = Status::Rejected;
-    }
+    return *this;
 }
-
-// تایید دانشجو و ساخت شماره دانشجویی
+Student::~Student() { delete docs[0]; delete docs[1]; }
+std::string Student::getStudentId() const { return studentId; }
+Gender Student::getGender() const { return gender; }
+int Student::getRank() const { return rank; }
+int Student::getMajorCode() const { return majorCode; }
+Status Student::getStatus() const { return status; }
+bool Student::getWantsDorm() const { return wantsDorm; }
+void Student::setGender(Gender g) { gender=g; }
+void Student::setRank(int r) { rank=r; }
+void Student::setMajorCode(int mc) { majorCode=mc; }
+void Student::setStatus(Status s) { if(status!=Status::Rejected && s==Status::Rejected) status=s; }
+void Student::setWantsDorm(bool value) { wantsDorm=value; }
+void Student::addNationalCard(const std::string& number) { delete docs[0]; docs[0]=new NationalCard(number); }
+void Student::addDiploma(double average,int year) { delete docs[1]; docs[1]=new Diploma(average,year); }
+bool Student::hasDocuments() const { return docs[0] && docs[1]; }
+bool Student::documentsValid() const {
+    if(!hasDocuments()) return false;
+    for(int i=0;i<2;++i) if(!docs[i]->isValid(*this)) return false;
+    return true;
+}
+std::string Student::documentsInfo() const {
+    std::string s;
+    for(int i=0;i<2;++i) {
+        if(docs[i]) s+=docs[i]->describe()+"; ";
+        else s+=(i==0?"National card missing; ":"Diploma missing; ");
+    }
+    return s;
+}
 void Student::confirm() {
-
-    // فقط دانشجوی ثبت نام شده قابل تایید است
-    if (status != Status::Registered) {
-        return;
-    }
-
-    // بررسی کد رشته
-    if (majorCode < 11 || majorCode > 13) {
-        return;
-    }
-
-    // پیدا کردن خانه مربوط به رشته در آرایه
-    int index = majorCode - 11;
-
-    // افزایش شمارنده رشته
-    sequenceNumbers[index]++;
-
-    // ساخت شماره دانشجویی
-    studentId = "405" + to_string(majorCode);
-
-    // اضافه کردن صفرهای لازم
-    if (sequenceNumbers[index] < 10) {
-        studentId += "00";
-    }
-    else if (sequenceNumbers[index] < 100) {
-        studentId += "0";
-    }
-
-    // اضافه کردن شماره ترتیبی
-    studentId += to_string(sequenceNumbers[index]);
-
-    // تغییر وضعیت به تایید شده
-    status = Status::Confirmed;
+    if(status!=Status::Registered) throw OperationError("Only registered students can be confirmed.");
+    if(!documentsValid()) throw OperationError("Student documents are missing or invalid.");
+    if(majorCode<11 || majorCode>13) throw InvalidInputError("Invalid major code.");
+    int i=majorCode-11;
+    ++sequenceNumbers[i];
+    studentId="405"+std::to_string(majorCode);
+    if(sequenceNumbers[i]<10) studentId+="00";
+    else if(sequenceNumbers[i]<100) studentId+="0";
+    studentId+=std::to_string(sequenceNumbers[i]);
+    status=Status::Confirmed;
 }
-
-// مقایسه دو دانشجو بر اساس کد ملی
-bool Student::operator==(const Student& other) const {
-    return nationalId == other.nationalId;
-}
-
-// مقایسه دو دانشجو بر اساس رتبه کنکور
-bool Student::operator<(const Student& other) const {
-    return rank < other.rank;
-}
-
-// چاپ اطلاعات دانشجو
-ostream& operator<<(ostream& out, const Student& student) {
-
-    // چاپ شماره دانشجویی
-    if (student.studentId == "") {
-        out << "[--------]";
-    }
-    else {
-        out << "[" << student.studentId << "]";
-    }
-
-    // چاپ نام دانشجو
-    out << " " << student.fullName;
-
-    // چاپ جنسیت
-    if (student.gender == Gender::M) {
-        out << " (M)";
-    }
-    else {
-        out << " (F)";
-    }
-
-    // چاپ کد رشته و رتبه
-    out << " | Major: " << student.majorCode;
-    out << " | Rank: " << student.rank;
-
-    // چاپ وضعیت دانشجو
-    if (student.status == Status::Registered) {
-        out << " | Registered";
-    }
-    else if (student.status == Status::Confirmed) {
-        out << " | Confirmed";
-    }
-    else if (student.status == Status::Rejected) {
-        out << " | Rejected";
-    }
-
+std::string Student::getRole() const { return "Student"; }
+bool Student::operator==(const Student& other) const { return nationalId==other.nationalId; }
+bool Student::operator<(const Student& other) const { return rank<other.rank; }
+std::ostream& operator<<(std::ostream& out,const Student& s) {
+    out<<"["<<(s.studentId.empty()?"--------":s.studentId)<<"] "<<s.fullName<<" ("<<(s.gender==Gender::M?'M':'F')<<") | Major: "<<s.majorCode<<" | Rank: "<<s.rank<<" | Dorm: "<<(s.wantsDorm?"Yes":"No")<<" | ";
+    if(s.status==Status::Registered) out<<"Registered";
+    else if(s.status==Status::Confirmed) out<<"Confirmed";
+    else out<<"Rejected";
     return out;
 }
